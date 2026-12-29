@@ -1,7 +1,8 @@
-//
-// SPDX-FileCopyrightText: The LineageOS Project
-// SPDX-License-Identifier: Apache-2.0
-//
+/*
+ * Copyright (C) 2026 Paranoid Android
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 cc_defaults {
     name: "libwifi-hal-mediatek",
@@ -14,4 +15,15 @@ cc_defaults {
         "libnl",
         "libutils",
     ],
+}
+
+prebuilt_etc {
+    name: "wpa_supplicant.conf",
+    src: ":wpa_supplicant_conf_gen",
+    sub_dir: "wifi",
+    vendor: true,
+    enabled: select(soong_config_variable("wpa_supplicant_8", "board_wlan_device"), {
+        "MediaTek": true,
+        default: false,
+    }),
 }
