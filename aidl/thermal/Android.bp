@@ -35,15 +35,9 @@ cc_binary {
         "android.frameworks.stats-V2-ndk",
         "android.hardware.power-V1-ndk",
         "android.hardware.thermal-V3-ndk",
-        "pixel-power-ext-V1-ndk",
-        "pixelatoms-cpp",
-    ],
-    static_libs: [
-        "libpixelstats",
     ],
     export_shared_lib_headers: [
         "android.frameworks.stats-V2-ndk",
-        "pixelatoms-cpp",
     ],
     cflags: [
         "-Wall",

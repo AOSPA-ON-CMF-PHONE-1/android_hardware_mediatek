@@ -25,7 +25,11 @@ constexpr std::string_view kCustomThresholdSetSuffix("-TH-");
 constexpr std::string_view kCompressedThresholdSuffix("-CMBN-TH");
 
 using aidl::android::frameworks::stats::VendorAtom;
-namespace PixelAtoms = ::android::hardware::google::pixel::PixelAtoms;
+namespace {
+constexpr int32_t kVendorTempResidencyStatsAtomId = 105060;
+constexpr int32_t kVendorSensorCoolingDeviceStatsAtomId = 105061;
+constexpr int32_t kThermalSensorAbnormalityDetectedAtomId = 105062;
+}  // namespace
 
 namespace {
 static std::shared_ptr<IStats> stats_client = nullptr;
@@ -467,7 +471,7 @@ bool ThermalStatsHelper::reportSensorTempStats(const std::shared_ptr<IStats> &st
             system_clock::to_time_t(sensor_temp_stats.min_temp_timestamp));
     values.push_back(tmp);
 
-    if (!reportAtom(stats_client, PixelAtoms::Atom::kVendorTempResidencyStats, std::move(values))) {
+    if (!reportAtom(stats_client, kVendorTempResidencyStatsAtomId, std::move(values))) {
         LOG(ERROR) << "Unable to report VendorTempResidencyStats to Stats service for "
                       "sensor: "
                    << sensor;
@@ -532,8 +536,7 @@ bool ThermalStatsHelper::reportSensorCdevRequestStats(const std::shared_ptr<ISta
         values.push_back(tmp);
     }
 
-    if (!reportAtom(stats_client, PixelAtoms::Atom::kVendorSensorCoolingDeviceStats,
-                    std::move(values))) {
+    if (!reportAtom(stats_client, kVendorSensorCoolingDeviceStatsAtomId, std::move(values))) {
         LOG(ERROR) << "Unable to report VendorSensorCoolingDeviceStats to Stats "
                       "service for sensor: "
                    << sensor << " cooling_device: " << cdev;
@@ -587,8 +590,7 @@ bool ThermalStatsHelper::reportThermalAbnormality(
         thermal_helper_handle_->dumpTraces(name);
     }
 
-    if (!reportAtom(stats_client, PixelAtoms::Atom::kThermalSensorAbnormalityDetected,
-                    std::move(values))) {
+    if (!reportAtom(stats_client, kThermalSensorAbnormalityDetectedAtomId, std::move(values))) {
         LOG(ERROR) << "Failed to log thermal abnormal atom for " << name.data() << " with value "
                    << value_str;
         return false;

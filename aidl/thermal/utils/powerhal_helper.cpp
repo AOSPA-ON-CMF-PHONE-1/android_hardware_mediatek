@@ -31,67 +31,10 @@ namespace implementation {
 
 using ::android::base::StringPrintf;
 
-PowerHalService::PowerHalService()
-    : power_hal_aidl_exist_(true), power_hal_aidl_(nullptr), power_hal_ext_aidl_(nullptr) {
-    connect();
-}
+PowerHalService::PowerHalService() : power_hal_aidl_exist_(false), power_hal_aidl_(nullptr) {}
 
 bool PowerHalService::connect() {
-    std::lock_guard<std::mutex> lock(lock_);
-
-    if (!power_hal_aidl_exist_) {
-        return false;
-    }
-
-    if (power_hal_aidl_ && power_hal_ext_aidl_) {
-        return true;
-    }
-
-    const std::string kInstance = std::string(IPower::descriptor) + "/default";
-    ndk::SpAIBinder power_binder =
-            ndk::SpAIBinder(AServiceManager_waitForService(kInstance.c_str()));
-    ndk::SpAIBinder ext_power_binder;
-
-    if (power_binder.get() == nullptr) {
-        LOG(ERROR) << "Cannot get Power Hal Binder";
-        power_hal_aidl_exist_ = false;
-        return false;
-    }
-
-    power_hal_aidl_ = IPower::fromBinder(power_binder);
-
-    if (power_hal_aidl_ == nullptr) {
-        power_hal_aidl_exist_ = false;
-        LOG(ERROR) << "Cannot get Power Hal AIDL" << kInstance.c_str();
-        return false;
-    }
-
-    if (STATUS_OK != AIBinder_getExtension(power_binder.get(), ext_power_binder.getR()) ||
-        ext_power_binder.get() == nullptr) {
-        LOG(ERROR) << "Cannot get Power Hal Extension Binder";
-        power_hal_aidl_exist_ = false;
-        return false;
-    }
-
-    power_hal_ext_aidl_ = IPowerExt::fromBinder(ext_power_binder);
-    if (power_hal_ext_aidl_ == nullptr) {
-        LOG(ERROR) << "Cannot get Power Hal Extension AIDL";
-        power_hal_aidl_exist_ = false;
-    }
-
-    if (power_hal_ext_aidl_death_recipient_.get() == nullptr) {
-        power_hal_ext_aidl_death_recipient_ = ndk::ScopedAIBinder_DeathRecipient(
-                AIBinder_DeathRecipient_new(onPowerHalExtAidlBinderDied));
-    }
-
-    auto linked = AIBinder_linkToDeath(power_hal_ext_aidl_->asBinder().get(),
-                                       power_hal_ext_aidl_death_recipient_.get(), this);
-
-    if (linked != STATUS_OK) {
-        LOG(ERROR) << "Failed to register power_hal_ext death recipient";
-    }
-
-    return true;
+    return false;
 }
 
 void PowerHalService::reconnect() {
@@ -134,7 +77,7 @@ void PowerHalService::updateSupportedPowerHints(
             bool isSupported = false;
             ndk::ScopedAStatus isSupportedResult;
 
-            if (power_hal_ext_aidl_ != nullptr) {
+            if (power_hal_aidl_exist_) {
                 isSupported = isModeSupported(name_status_pair.first, severity);
             }
             if (isSupported)
@@ -176,44 +119,13 @@ void PowerHalService::sendPowerExtHint(const Temperature &t) {
     supported_powerhint_map_[t.name].prev_hint_severity = current_hint_severity;
 }
 
-bool PowerHalService::isModeSupported(const std::string &type, const ThrottlingSeverity &t) {
-    bool isSupported = false;
-    if (!connect()) {
-        return false;
-    }
-    std::string power_hint = StringPrintf("THERMAL_%s_%s", type.c_str(), toString(t).c_str());
-    lock_.lock();
-    if (!power_hal_ext_aidl_->isModeSupported(power_hint, &isSupported).isOk()) {
-        LOG(ERROR) << "Fail to check supported mode, Hint: " << power_hint;
-        power_hal_ext_aidl_ = nullptr;
-        power_hal_aidl_ = nullptr;
-        lock_.unlock();
-        return false;
-    }
-    lock_.unlock();
-    return isSupported;
+bool PowerHalService::isModeSupported(const std::string & /*type*/,
+                                      const ThrottlingSeverity & /*t*/) {
+    return false;
 }
 
-void PowerHalService::setMode(const std::string &type, const ThrottlingSeverity &t,
-                              const bool &enable, const bool error_on_exit) {
-    if (!connect()) {
-        return;
-    }
-
-    std::string power_hint = StringPrintf("THERMAL_%s_%s", type.c_str(), toString(t).c_str());
-    lock_.lock();
-    if (!power_hal_ext_aidl_->setMode(power_hint, enable).isOk()) {
-        LOG(ERROR) << "Fail to set mode, Hint: " << power_hint;
-        power_hal_ext_aidl_ = nullptr;
-        power_hal_aidl_ = nullptr;
-        lock_.unlock();
-        if (!error_on_exit) {
-            setMode(type, t, enable, true);
-        }
-        return;
-    }
-    lock_.unlock();
-}
+void PowerHalService::setMode(const std::string & /*type*/, const ThrottlingSeverity & /*t*/,
+                              const bool & /*enable*/, const bool /*error_on_exit*/) {}
 
 }  // namespace implementation
 }  // namespace thermal

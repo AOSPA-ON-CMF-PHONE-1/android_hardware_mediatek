@@ -9,7 +9,6 @@
 #include <aidl/android/frameworks/stats/IStats.h>
 #include <aidl/android/hardware/thermal/Temperature.h>
 #include <android-base/chrono_utils.h>
-#include <hardware/google/pixel/pixelstats/pixelatoms.pb.h>
 
 #include <chrono>
 #include <shared_mutex>
@@ -30,7 +29,18 @@ class ThermalHelper;
 using aidl::android::frameworks::stats::IStats;
 using aidl::android::frameworks::stats::VendorAtomValue;
 using ::android::base::boot_clock;
-using ::android::hardware::google::pixel::PixelAtoms::ThermalSensorAbnormalityDetected;
+struct ThermalSensorAbnormalityDetected {
+    enum AbnormalityType : int32_t {
+        UNKNOWN = 0,
+        SENSOR_STUCK = 1,
+        EXTREME_HIGH_TEMP = 2,
+        EXTREME_LOW_TEMP = 3,
+        TEMP_READ_FAIL = 4,
+    };
+    static constexpr int kTypeFieldNumber = 2;
+    static constexpr int kSensorFieldNumber = 3;
+    static constexpr int kTempFieldNumber = 4;
+};
 using std::chrono::system_clock;
 using SystemTimePoint = std::chrono::time_point<std::chrono::system_clock>;
 
