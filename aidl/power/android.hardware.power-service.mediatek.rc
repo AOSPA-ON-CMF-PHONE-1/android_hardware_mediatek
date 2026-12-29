@@ -1,0 +1,27 @@
+service vendor.power /vendor/bin/hw/android.hardware.power-service.mediatek
+    class hal
+    user system
+    group system
+    capabilities SYS_NICE
+
+on post-fs-data
+    chown system system /proc/gpufreqv2/limit_table
+    chmod 0664 /proc/gpufreqv2/limit_table
+    chown system system /proc/gpufreqv2/fix_target_opp_index
+    chmod 0664 /proc/gpufreqv2/fix_target_opp_index
+    chown system system /sys/kernel/ged/hal/timer_base_dvfs_margin
+    chmod 0664 /sys/kernel/ged/hal/timer_base_dvfs_margin
+    chown system system /sys/kernel/ged/hal/custom_boost_gpu_freq
+    chmod 0664 /sys/kernel/ged/hal/custom_boost_gpu_freq
+    chown system system /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
+    chown system system /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
+    chown system system /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq
+    chown system system /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq
+    chown system system /sys/devices/platform/soc/1c00f000.dvfsrc/mtk-dvfsrc-devfreq/devfreq/mtk-dvfsrc-devfreq/userspace/set_freq
+    chmod 0664 /sys/devices/platform/soc/1c00f000.dvfsrc/mtk-dvfsrc-devfreq/devfreq/mtk-dvfsrc-devfreq/userspace/set_freq
+
+# A crashed/stopped service cannot run its userspace lease watchdog; clear any held GPU floor.
+on property:init.svc.vendor.power=stopped
+    write /proc/gpufreqv2/limit_table "boost 0"
+on property:init.svc.vendor.power=restarting
+    write /proc/gpufreqv2/limit_table "boost 0"
