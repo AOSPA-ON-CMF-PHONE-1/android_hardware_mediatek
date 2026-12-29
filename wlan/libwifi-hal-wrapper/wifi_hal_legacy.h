@@ -1,6 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2016 The Android Open Source Project
- * SPDX-FileCopyrightText: 2024 The LineageOS Project
+ * Copyright (C) 2026 Paranoid Android
  *
  * SPDX-License-Identifier: Apache-2.0
  */

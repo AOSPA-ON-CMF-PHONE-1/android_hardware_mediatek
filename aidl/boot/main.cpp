@@ -1,8 +1,8 @@
-//
-// SPDX-FileCopyrightText: 2022 The Android Open Source Project
-// SPDX-FileCopyrightText: The LineageOS Project
-// SPDX-License-Identifier: Apache-2.0
-//
+/*
+ * Copyright (C) 2026 Paranoid Android
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "BootControl.h"
 
