@@ -21,10 +21,9 @@ use std::time::{Duration, Instant};
 
 // A session that stops reporting frames is idle; its floor drops back after this long.
 const IDLE_RESET: Duration = Duration::from_millis(150);
-// The expensive rendering vote lasts only while frames keep being reported.
-const EXPENSIVE_RENDERING_LEASE: Duration = Duration::from_millis(100);
-// Vote only for a stream of blurred frames.
-const EXPENSIVE_STREAM_GAP: Duration = Duration::from_millis(50);
+// Hold the expensive rendering GPU floor smoothly across blurred QS/shade animations;
+// withdrawn immediately when SurfaceFlinger clears Mode::EXPENSIVE_RENDERING.
+const EXPENSIVE_RENDERING_LEASE: Duration = Duration::from_millis(1500);
 // Blurred frames vote for the share of the maximum GPU clock in this property, or the lowest step.
 const EXPENSIVE_RENDERING_GPU_PERCENT_PROP: &str = "ro.vendor.power.laminar.blur_gpu_percent";
 // GPU_LOAD_UP and GPU_LOAD_SPIKE raise the session's GPU step to these shares of the maximum clock.
@@ -93,12 +92,9 @@ impl ExpensiveRendering {
         if !self.enabled || tag != SessionTag::SURFACEFLINGER {
             return false;
         }
-        let last = self.last_frame.replace(now);
-        if last.is_some_and(|last| now.saturating_duration_since(last) < EXPENSIVE_STREAM_GAP) {
-            self.renewals += 1;
-            return true;
-        }
-        false
+        self.last_frame = Some(now);
+        self.renewals += 1;
+        true
     }
 }
 
@@ -113,7 +109,13 @@ static EXPENSIVE_RENDERING_STEP: LazyLock<usize> = LazyLock::new(|| {
 pub fn set_expensive_rendering(expected: bool) {
     let mut state = EXPENSIVE_RENDERING.lock().unwrap();
     state.set_enabled(expected);
-    if !expected {
+    if expected {
+        gpu::vote(
+            Owner::ExpensiveRendering,
+            *EXPENSIVE_RENDERING_STEP,
+            EXPENSIVE_RENDERING_LEASE,
+        );
+    } else {
         gpu::vote(Owner::ExpensiveRendering, 0, EXPENSIVE_RENDERING_LEASE);
     }
 }
@@ -468,10 +470,9 @@ mod tests {
         state.set_enabled(true);
         let now = Instant::now();
         assert!(!state.report(SessionTag::HWUI, now));
-        assert!(!state.report(SessionTag::SURFACEFLINGER, now + Duration::from_millis(8)));
-        assert!(!state.report(SessionTag::APP, now + Duration::from_millis(16)));
+        assert!(!state.report(SessionTag::APP, now + Duration::from_millis(8)));
         assert_eq!(state.renewals, 0);
-        assert!(state.report(SessionTag::SURFACEFLINGER, now + Duration::from_millis(24)));
+        assert!(state.report(SessionTag::SURFACEFLINGER, now + Duration::from_millis(16)));
         assert_eq!(state.renewals, 1);
     }
 }
