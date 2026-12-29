@@ -107,8 +107,10 @@ static EXPENSIVE_RENDERING_STEP: LazyLock<usize> = LazyLock::new(|| {
 
 /// Sent just before SurfaceFlinger composes blur or a color conversion on the GPU.
 pub fn set_expensive_rendering(expected: bool) {
-    let mut state = EXPENSIVE_RENDERING.lock().unwrap();
-    state.set_enabled(expected);
+    {
+        let mut state = EXPENSIVE_RENDERING.lock().unwrap();
+        state.set_enabled(expected);
+    }
     if expected {
         gpu::vote(
             Owner::ExpensiveRendering,
