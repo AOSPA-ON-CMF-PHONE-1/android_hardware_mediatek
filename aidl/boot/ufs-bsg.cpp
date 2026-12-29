@@ -136,12 +136,17 @@ int ufs_set_boot_part(int32_t in_slot) {
     int ret, fd;
     __u32 boot_lun_id = (in_slot == 1) ? 2 : 1;
 
-    fd = open(UFS_BSG0_DEV, O_RDWR);
+    const char* dev_path = UFS_BSG0_DEV;
+    fd = open(dev_path, O_RDWR);
     if (fd < 0) {
-        LOG(ERROR) << "Failed to open " UFS_BSG0_DEV ": " << errno;
+        dev_path = UFS_BSG0_ALT_DEV;
+        fd = open(dev_path, O_RDWR);
+    }
+    if (fd < 0) {
+        LOG(ERROR) << "Failed to open " UFS_BSG0_DEV " or " UFS_BSG0_ALT_DEV ": " << errno;
         return errno;
     }
-    LOG(INFO) << "Opened ufs bsg dev: " << UFS_BSG0_DEV << "\n";
+    LOG(INFO) << "Opened ufs bsg dev: " << dev_path << "\n";
 
     ret = ufs_query_attr(fd, boot_lun_id, QUERY_REQ_FUNC_STD_WRITE, QUERY_REQ_OP_WRITE_ATTR,
                          QUERY_ATTR_IDN_BOOT_LU_EN, 0, 0);

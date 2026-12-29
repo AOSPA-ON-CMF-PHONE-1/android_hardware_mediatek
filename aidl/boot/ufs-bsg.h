@@ -30,6 +30,7 @@
 #pragma once
 
 #define UFS_BSG0_DEV "/dev/ufs-bsg0"
+#define UFS_BSG0_ALT_DEV "/dev/bsg/ufs-bsg0"
 
 #define SG_IO 0x2285
 
