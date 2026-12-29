@@ -15,7 +15,7 @@
 #include <android-base/properties.h>
 #include <android-base/strings.h>
 #include <android-base/unique_fd.h>
-#include <pixelusb/UsbGadgetAidlCommon.h>
+#include "UsbGadgetAidlCommon.h"
 #include <sched.h>
 #include <sys/epoll.h>
 #include <sys/eventfd.h>
@@ -43,15 +43,6 @@ using ::android::base::SetProperty;
 using ::android::base::Trim;
 using ::android::base::unique_fd;
 using ::android::base::WriteStringToFile;
-using ::android::hardware::google::pixel::usb::addAdb;
-using ::android::hardware::google::pixel::usb::addEpollFd;
-using ::android::hardware::google::pixel::usb::kDebug;
-using ::android::hardware::google::pixel::usb::kDisconnectWaitUs;
-using ::android::hardware::google::pixel::usb::linkFunction;
-using ::android::hardware::google::pixel::usb::MonitorFfs;
-using ::android::hardware::google::pixel::usb::resetGadget;
-using ::android::hardware::google::pixel::usb::setVidPid;
-using ::android::hardware::google::pixel::usb::unlinkFunctions;
 using ::ndk::ScopedAStatus;
 using ::std::shared_ptr;
 using ::std::string;

@@ -27,7 +27,6 @@ namespace usb {
 namespace gadget {
 
 using ::android::base::GetBoolProperty;
-using ::android::hardware::google::pixel::usb::kUvcEnabled;
 
 UsbGadget::UsbGadget() {
     if (kGadgetName.empty()) {
@@ -313,10 +312,12 @@ ScopedAStatus UsbGadget::setCurrentUsbFunctions(int64_t functions,
         if (callback == NULL)
             return ScopedAStatus::fromServiceSpecificErrorWithMessage(-1, "callback == NULL");
         ScopedAStatus ret = callback->setCurrentUsbFunctionsCb(functions, status, in_transactionId);
-        if (!ret.isOk())
+        if (!ret.isOk()) {
             ALOGE("Error while calling setCurrentUsbFunctionsCb %s", ret.getDescription().c_str());
-        return ScopedAStatus::fromServiceSpecificErrorWithMessage(
-                -1, "Error while calling setCurrentUsbFunctionsCb");
+            return ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                    -1, "Error while calling setCurrentUsbFunctionsCb");
+        }
+        return ScopedAStatus::ok();
     }
 
     status = validateAndSetVidPid(functions);

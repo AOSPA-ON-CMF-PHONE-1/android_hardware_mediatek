@@ -47,6 +47,7 @@ cc_binary {
     srcs: [
         "service_gadget.cpp",
         "UsbGadget.cpp",
+        "UsbGadgetAidlCommon.cpp",
     ],
     cflags: [
         "-Wall",
@@ -60,9 +61,6 @@ cc_binary {
         "android.hardware.usb.gadget-V1-ndk",
         "libcutils",
         "libbinder_ndk",
-    ],
-    static_libs: [
-        "libpixelusb-aidl",
     ],
     proprietary: true,
     export_shared_lib_headers: [
